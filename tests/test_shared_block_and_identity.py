@@ -536,6 +536,7 @@ class TestRenderStackFilterValidation:
         r.scenarios_file = scenario_path
         r.output_dir = tmp_path / "out"
         r.cli_stack_filter = cli_stack_filter
+        r.values_overlays = []
         return r
 
     def test_unknown_stack_fails_at_render(self, tmp_path):

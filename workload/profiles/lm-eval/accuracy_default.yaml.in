@@ -1,0 +1,25 @@
+# Full-accuracy profile: matches the optimized-baseline guide defaults from
+# llm-d/llm-d#1683 (Qwen3-0.6B, lm-evaluation-harness 0.4.12).
+#
+# Reference results (Intel XPU overlay, num_fewshot=0, no sample cap):
+#   hellaswag (10042)  acc 0.3760 / acc_norm 0.4728
+#   mmlu      (14042)  acc 0.4010
+#   piqa      (1838)   acc 0.6774 / acc_norm 0.6763
+#
+# Usage (run-only against an existing endpoint):
+#   llmdbenchmark --spec guides/optimized-baseline run \
+#     --endpoint-url http://<gateway>:80 \
+#     --model Qwen/Qwen3-0.6B \
+#     -l lm-eval -w accuracy_default.yaml -p <namespace>
+#
+# Override individual values via env without editing this file, e.g.:
+#   TASKS=gsm8k NUM_FEWSHOT=8 LIMIT=20 llmdbenchmark ... run -l lm-eval ...
+
+evaluation:
+  tasks:
+    - hellaswag
+    - mmlu
+    - piqa
+  num_fewshot: 0
+  limit: null       # null = full run; set LIMIT=<n> env var for a quick smoke test
+  num_concurrent: 1 # XPU overlay OOMs on the full loglikelihood workload at >1
