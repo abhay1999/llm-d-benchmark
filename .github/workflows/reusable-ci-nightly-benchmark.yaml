@@ -190,7 +190,7 @@ jobs:
       - name: Ensure image is already built
         id: prepare_ensure_benchmark_nightly_image
         run: |
-          IMAGE="ghcr.io/llm-d/llm-d-benchmark:nightly"
+          IMAGE="ghcr.io/llm-d/llm-d-benchmark:fma_keda"  # TEMPORARY (revert before merge): branch-built image
           POLL=30
           while true; do
             creation_date=$(skopeo inspect docker://${IMAGE} | yq -r .Created) && \
@@ -639,7 +639,9 @@ jobs:
             mkdir -p ~/work/llm-d-benchmark/
             cd ~/work/llm-d-benchmark/
             echo "### llm-d-benchmark code NOT found, will clone now"
-            git clone https://github.com/llm-d/llm-d-benchmark.git
+            # TEMPORARY (revert to a plain clone before merge): clone the PR
+            # branch so the ocp-keda* scenarios/specs are present for --spec.
+            git clone -b fma_keda https://github.com/llm-d/llm-d-benchmark.git
           fi
           cd ~/work/llm-d-benchmark/llm-d-benchmark/
           if [[ ! -f install.sh ]]; then
