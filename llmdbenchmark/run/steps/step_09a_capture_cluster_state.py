@@ -231,28 +231,6 @@ class CaptureClusterStateStep(Step):
                 f"logs wva-controller-manager failed: {result.stderr[:200]}"
             )
 
-        # 5b. KEDA operator logs — the single operator that manages every
-        # ScaledObject's HPA + activation (0<->1)
-        result = _kube_logs_with_retry(
-            cmd,
-            "deployment/keda-operator",
-            "--namespace",
-            "openshift-keda",
-            "--tail=50000",
-        )
-        if (
-            result.success
-            and result.stdout
-            and not _is_kubelet_log_sentinel(result.stdout)
-        ):
-            (out_dir / "keda-operator.log").write_text(result.stdout, encoding="utf-8")
-            captured.append("keda-operator.log")
-        else:
-            warnings.append(
-                "logs keda-operator (openshift-keda) unavailable: "
-                f"{(result.stderr or '')[:200]}"
-            )
-
         # 6. Pod snapshot — replica count + node placement at end-of-run.
         result = cmd.kube(
             "get", "pods", "--namespace", deploy_ns, "-o", "wide", check=False

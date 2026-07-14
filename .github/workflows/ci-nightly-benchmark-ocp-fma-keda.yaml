@@ -34,17 +34,17 @@ on:
         required: false
         default: 'cicd'
       baseline_scenario:
-        description: 'Baseline scenario (WVA without FMA)'
+        description: 'Baseline scenario (EPP+KEDA, no FMA)'
         required: false
         type: 'string'
         default: 'ocp-keda'
       standup_scenario:
-        description: 'WVA with FMA scenario (warm-start)'
+        description: 'EPP+KEDA with FMA scenario (warm-start)'
         required: false
         type: 'string'
         default: 'ocp-keda-fma-warmstart'
       hotstart_scenario:
-        description: 'WVA with FMA scenario (hot-start)'
+        description: 'EPP+KEDA with FMA scenario (hot-start)'
         required: false
         type: 'string'
         default: 'ocp-keda-fma-hotstart'
@@ -116,14 +116,14 @@ on:
       workload:
         description: 'Workload profile (under workload/profiles/<harness>/)'
         required: false
-        # Default to the heavy variant (calibrated to drive WVA saturation
-        # past the scale-up threshold). Override to shared_prefix_synthetic.yaml
+        # Default to the heavy variant (calibrated to drive EPP saturation
+        # past the KEDA scale-up thresholds). Override to shared_prefix_synthetic.yaml
         # for a light-load smoke test of the deployment chain itself.
         default: 'shared_prefix_synthetic_heavy.yaml'
         type: 'string'
       wait_timeout:
         # The reusable workflow's default is 3600s, but CI runs of the
-        # FMA+WVA (with the heavy RPS profile) take 20+ minutes for the
+        # FMA+KEDA (with the heavy RPS profile) take 20+ minutes for the
         # inference-perf harness pod to drain its in-flight queue.
         description: 'Run-phase wait timeout in seconds'
         required: false
@@ -132,10 +132,10 @@ on:
 
 jobs:
   # =========================================================================
-  # Pass 1: WVA without FMA
+  # Pass 1: EPP+KEDA without FMA
   #
-  # EPP-only path — decode.replicas: 1 at idle, scaled by HPA via
-  # WVA's wva_desired_replicas metric. No FMA controllers, no launchers.
+  # EPP-only path — decode.replicas: 1 at idle, scaled by the KEDA-managed HPA
+  # on EPP pool metrics (kv-cache / queue). No FMA controllers, no launchers.
   # =========================================================================
   baseline:
     name: Baseline (EPP+KEDA, no FMA)
@@ -173,7 +173,7 @@ jobs:
   #
   # Same load against the same gateway/EPP path, but with FMA layered on:
   # decode.replicas: 0, FMA's launcher pods serve traffic, requester
-  # Deployment is the WVA scale target. Warm-start deploys 1 replica initially,
+  # Deployment is the KEDA scale target. Warm-start deploys 1 replica initially,
   # model loads during warmup, then benchmark scales 1->N.
   # =========================================================================
   nightly:
@@ -217,7 +217,7 @@ jobs:
   #
   # Hot-start variant: deploys all maxReplicas initially so all models load
   # in parallel during standup. After loading, scales down to 1 (vLLM sleeps).
-  # Benchmark then scales 1->N, measuring pure HPA/WVA behavior without model
+  # Benchmark then scales 1->N, measuring pure HPA/KEDA behavior without model
   # loading latency confounding the results.
   # =========================================================================
   hotstart:
@@ -256,7 +256,7 @@ jobs:
   # Display: combine all three result sets in the GH Step Summary
   # =========================================================================
   display-results:
-    name: Display Results (Baseline + WVA with FMA Warm-Start + Hot-Start)
+    name: Display Results (Baseline + EPP+KEDA with FMA Warm-Start + Hot-Start)
     needs: [baseline, nightly, hotstart]
     if: always()
     runs-on: ubuntu-latest
@@ -354,8 +354,8 @@ jobs:
                   return None
 
           bl = load_json(bl_sum)
-          fw_ws = load_json(fw_ws_sum)   # WVA with FMA — warm start
-          fw_hs = load_json(fw_hs_sum)   # WVA with FMA — hot start
+          fw_ws = load_json(fw_ws_sum)   # EPP+KEDA with FMA — warm start
+          fw_hs = load_json(fw_hs_sum)   # EPP+KEDA with FMA — hot start
 
           def get(d, *keys, scale=1.0):
               if d is None: return None
@@ -389,7 +389,7 @@ jobs:
                   return None
 
           # Serving-container names whose start marks the beginning of model
-          # actuation: "vllm" for the WVA/decode baseline,
+          # actuation: "vllm" for the decode baseline,
           # "inference-server" for FMA launcher & requester pods.
           SERVING_CONTAINERS = ("inference-server", "vllm")
 
@@ -517,9 +517,9 @@ jobs:
           if bl is None:
               print("\n_No baseline results found._")
           if fw_ws is None:
-              print("\n_No WVA+FMA warm-start results found._")
+              print("\n_No EPP+KEDA with FMA warm-start results found._")
           if fw_hs is None:
-              print("\n_No WVA+FMA hot-start results found._")
+              print("\n_No EPP+KEDA with FMA hot-start results found._")
           if not HAVE_YAML:
               print("\n_Note: PyYAML unavailable; scale-event timing rows skipped._")
           PY
@@ -528,8 +528,8 @@ jobs:
       # =====================================================================
       # Per-resource dump steps.
       #
-      # Source for all dumps: results/<exp_id>/ — step_09a writes WVA chain
-      # diagnostics (hpa.txt, hpa-describe.txt, wva-controller.log, all pod
+      # Source for all dumps: results/<exp_id>/ — step_09a writes autoscaling
+      # diagnostics (hpa.txt, hpa-describe.txt, scaledobject.txt, all pod
       # logs as <ns>__<pod>.log) directly into the experiment's results dir
       # alongside the harness's benchmark output.
       # =====================================================================
