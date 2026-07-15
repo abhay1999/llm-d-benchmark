@@ -202,6 +202,19 @@ class CaptureClusterStateStep(Step):
         else:
             warnings.append(f"get events failed: {result.stderr[:200]}")
 
+        # 4b. Events as JSON — the table above uses relative "LAST SEEN" ages,
+        # which can't be parsed for timing. JSON carries absolute timestamps so
+        # the display job can measure T_scale_up from each HPA SuccessfulRescale
+        # scale-up event to the new replica's Ready.
+        result = cmd.kube(
+            "get", "events", "--namespace", deploy_ns, "-o", "json", check=False
+        )
+        if result.success:
+            (out_dir / "events.json").write_text(result.stdout, encoding="utf-8")
+            captured.append("events.json")
+        else:
+            warnings.append(f"get events json failed: {result.stderr[:200]}")
+
         # 5. WVA controller logs — every reconcile loop logs the OPTIMIZED
         # replica count it computed. Capped to keep the upload reasonable;
         # bump --tail if we ever need full forensic depth.
