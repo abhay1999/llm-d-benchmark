@@ -132,7 +132,11 @@ jobs:
   # =========================================================================
   baseline:
     name: Baseline (WVA without FMA)
-    uses: llm-d/llm-d-infra/.github/workflows/reusable-ci-nightly-benchmark.yaml@main
+    # TEMPORARY (revert before merge): use the branch-local reusable so the
+    # run picks up this PR's benchmark code + ocp-fma-wva* scenarios (the @main
+    # reusable checks out main, which doesn't have them yet).
+    uses: ./.github/workflows/reusable-ci-nightly-benchmark.yaml
+    #uses: llm-d/llm-d-infra/.github/workflows/reusable-ci-nightly-benchmark.yaml@main
     with:
       scenario_dir: ${{ inputs.scenario_dir || 'cicd' }}
       standup_method: 'modelservice'

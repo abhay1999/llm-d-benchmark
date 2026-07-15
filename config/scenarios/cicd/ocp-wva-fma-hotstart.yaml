@@ -302,4 +302,4 @@ scenario:
 
     images:
       benchmark:
-        tag: nightly
+        tag: wva-fma-exp

@@ -639,7 +639,10 @@ jobs:
             mkdir -p ~/work/llm-d-benchmark/
             cd ~/work/llm-d-benchmark/
             echo "### llm-d-benchmark code NOT found, will clone now"
-            git clone https://github.com/llm-d/llm-d-benchmark.git
+            #git clone https://github.com/llm-d/llm-d-benchmark.git
+            # TEMPORARY (revert to a plain clone before merge): clone the PR
+            # branch so the ocp-fma-wva* scenarios/specs are present for --spec.
+            git clone -b wva-fma-exp https://github.com/llm-d/llm-d-benchmark.git
           fi
           cd ~/work/llm-d-benchmark/llm-d-benchmark/
           if [[ ! -f install.sh ]]; then
