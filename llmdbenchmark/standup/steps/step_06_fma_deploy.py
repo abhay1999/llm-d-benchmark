@@ -172,10 +172,22 @@ class FMADeployStep(Step):
                 label_selector = (
                     f"llm-d.ai/inferenceServing=true,llm-d.ai/model={model_id_label}"
                 )
+                # How long to wait for the dual-pods-controller to bind a
+                # launcher and for its vLLM to start serving (labels appear
+                # only once serving). Configurable per-scenario via
+                # fma.boundLauncherTimeout; large models on slow storage can
+                # take well over the historical 600s default.
+                bound_launcher_timeout = int(
+                    self._resolve(
+                        plan_config,
+                        "fma.boundLauncherTimeout",
+                        default=600,
+                    )
+                )
                 wait_result = cmd.wait_for_pods(
                     label=label_selector,
                     namespace=namespace,
-                    timeout=600,
+                    timeout=bound_launcher_timeout,
                     poll_interval=10,
                     description=f"FMA bound launcher (model={model_id_label})",
                 )

@@ -144,6 +144,13 @@ scenario:
       requester:
         replicas: 1
 
+      # Standup (step 06) bound-launcher wait: how long to wait for the
+      # dual-pods-controller to bind a launcher and its vLLM to start serving
+      # (the inferenceServing/model labels appear only once serving). Raised
+      # above the 600s default because Qwen3-32B off shared storage can exceed
+      # 10 min to load and serve, tripping a CI standup timeout.
+      boundLauncherTimeout: 1200
+
       # Warmup: a deliberate wait inserted in the run phase before the
       # benchmark fires.
       warmupTimeout: 600

@@ -113,6 +113,13 @@ scenario:
       requester:
         replicas: 10  # ← Match maxReplicas; will be scaled down after warmup
 
+      # Standup (step 06) bound-launcher wait: how long to wait for the
+      # dual-pods-controller to bind a launcher and its vLLM to start serving
+      # (the inferenceServing/model labels appear only once serving). Hot-start
+      # loads all 10 launchers in parallel off shared storage, so give generous
+      # headroom above the 600s default to avoid a CI standup timeout.
+      boundLauncherTimeout: 1800
+
       # HOT-START CHANGE #2: Extended warmup for parallel model loading + scale-down
       # Warmup sequence:
       #   1. Wait for Deployment to be Available (all 10 pods Ready)
